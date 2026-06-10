@@ -13,6 +13,7 @@ name = "alkahest-rs"
 version = "0.8.0"
 dependencies = [
  "alloy",
+ "async-trait",
  "eyre",
  "futures",
  "futures-util",

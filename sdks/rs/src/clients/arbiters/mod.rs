@@ -1,3 +1,4 @@
+use crate::command_signer::AlkahestSigner;
 use crate::{
     addresses::BASE_SEPOLIA_ADDRESSES,
     contracts,
@@ -17,10 +18,7 @@ impl_from_attestation!(contracts::arbiters::TrivialArbiter::Attestation);
 impl_from_attestation!(contracts::arbiters::TrustedOracleArbiter::Attestation);
 impl_from_attestation!(contracts::arbiters::IntrinsicsArbiter::Attestation);
 impl_from_attestation!(contracts::arbiters::IntrinsicsArbiter2::Attestation);
-use alloy::{
-    primitives::Address,
-    signers::local::PrivateKeySigner,
-};
+use alloy::primitives::Address;
 use serde::{Deserialize, Serialize};
 
 mod attestation_properties;
@@ -75,7 +73,7 @@ pub struct ArbitersAddresses {
 
 #[derive(Clone)]
 pub struct ArbitersModule {
-    signer: PrivateKeySigner,
+    signer: AlkahestSigner,
     pub(crate) public_provider: SharedPublicProvider,
     pub(crate) wallet_provider: SharedWalletProvider,
     /// Inherited from the parent ``AlkahestClient``. Threaded through to
@@ -140,7 +138,7 @@ impl AlkahestExtension for ArbitersModule {
     type Config = ArbitersAddresses;
 
     async fn init(
-        _signer: alloy::signers::local::PrivateKeySigner,
+        _signer: AlkahestSigner,
         providers: crate::types::ProviderContext,
         config: Option<Self::Config>,
     ) -> eyre::Result<Self> {
@@ -156,7 +154,7 @@ impl AlkahestExtension for ArbitersModule {
 
 impl ArbitersModule {
     pub fn new(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         public_provider: SharedPublicProvider,
         wallet_provider: SharedWalletProvider,
         poll_interval: std::time::Duration,

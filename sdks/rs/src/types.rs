@@ -1,3 +1,4 @@
+use crate::command_signer::AlkahestSigner;
 use alloy::{
     network::EthereumWallet,
     primitives::{Address, Bytes, U256},
@@ -11,7 +12,6 @@ use alloy::{
     sol,
 };
 
-use alloy::signers::local::PrivateKeySigner;
 use std::sync::Arc;
 
 use crate::contracts::IEAS::Attestation;
@@ -92,7 +92,7 @@ pub type SharedPublicProvider = Arc<PublicProvider>;
 pub struct ProviderContext {
     pub wallet: SharedWalletProvider,
     pub public: SharedPublicProvider,
-    pub signer: PrivateKeySigner,
+    pub signer: AlkahestSigner,
     /// Polling interval used by event-watching helpers when the transport
     /// is HTTP. Inherited from the parent ``AlkahestClient`` and threaded
     /// through to every extension module so per-test or per-deployment

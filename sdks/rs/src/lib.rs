@@ -26,6 +26,7 @@ pub type DefaultAlkahestClient = AlkahestClient<BaseExtensions>;
 
 pub mod addresses;
 pub mod clients;
+pub mod command_signer;
 pub mod contracts;
 pub mod extensions;
 pub mod fixtures;
@@ -44,6 +45,9 @@ pub use clients::commit_reveal_obligation::CommitRevealObligationContract;
 pub use clients::string_obligation::StringObligationContract;
 pub use clients::token_bundle::TokenBundleContract;
 pub use extensions::ContractModule;
+
+// Signer used to drive escrow/txns — local raw key or external command (WaaP/MPC).
+pub use command_signer::{AlkahestSigner, CommandSigner};
 
 /// Configuration struct containing all contract addresses for Alkahest protocol extensions.
 ///
@@ -115,7 +119,7 @@ pub struct AlkahestClient<Extensions: AlkahestExtension = extensions::NoExtensio
     /// Poll interval used for HTTP transports when emulating event subscriptions.
     /// Ignored when the underlying transport supports pubsub (ws/wss/ipc).
     pub poll_interval: Duration,
-    private_key: PrivateKeySigner,
+    signer: AlkahestSigner,
     rpc_url: String,
 }
 
@@ -134,23 +138,35 @@ impl AlkahestClient<extensions::NoExtension> {
     }
 
     /// Create a new client with no extensions and an optional custom poll interval
-    /// (only used for HTTP transports).
+    /// (only used for HTTP transports). Back-compat wrapper over
+    /// [`AlkahestClient::new_with_signer`].
     pub async fn new_with_poll_interval(
         private_key: PrivateKeySigner,
         rpc_url: impl ToString + Clone + Send,
         poll_interval: Option<Duration>,
     ) -> eyre::Result<Self> {
+        Self::new_with_signer(private_key.into(), rpc_url, poll_interval).await
+    }
+
+    /// Create a new client with no extensions, driven by any [`AlkahestSigner`]
+    /// (a local raw key, or an external command such as `waap-cli` for an
+    /// MPC/WaaP account with no exportable key).
+    pub async fn new_with_signer(
+        signer: AlkahestSigner,
+        rpc_url: impl ToString + Clone + Send,
+        poll_interval: Option<Duration>,
+    ) -> eyre::Result<Self> {
         let wallet_provider =
-            Arc::new(utils::get_wallet_provider(private_key.clone(), rpc_url.clone()).await?);
+            Arc::new(utils::get_wallet_provider(signer.clone(), rpc_url.clone()).await?);
         let public_provider = Arc::new(utils::get_public_provider(rpc_url.clone()).await?);
 
         Ok(AlkahestClient {
             wallet_provider,
             public_provider,
-            address: private_key.address(),
+            address: signer.address(),
             extensions: extensions::NoExtension,
             poll_interval: poll_interval.unwrap_or(utils::DEFAULT_POLL_INTERVAL),
-            private_key,
+            signer,
             rpc_url: rpc_url.to_string(),
         })
     }
@@ -173,33 +189,46 @@ impl AlkahestClient<BaseExtensions> {
 
     /// Create a client with all base extensions and an optional custom poll
     /// interval. The poll interval is only used when the transport is HTTP —
-    /// pubsub (ws/wss) transports ignore it.
+    /// pubsub (ws/wss) transports ignore it. Back-compat wrapper over
+    /// [`AlkahestClient::with_base_extensions_signer`].
     pub async fn with_base_extensions_with_poll_interval(
         private_key: PrivateKeySigner,
         rpc_url: impl ToString + Clone + Send,
         config: Option<DefaultExtensionConfig>,
         poll_interval: Option<Duration>,
     ) -> eyre::Result<Self> {
+        Self::with_base_extensions_signer(private_key.into(), rpc_url, config, poll_interval).await
+    }
+
+    /// Create a client with all base extensions, driven by any [`AlkahestSigner`]
+    /// (a local raw key, or an external command such as `waap-cli` for an
+    /// MPC/WaaP account with no exportable key).
+    pub async fn with_base_extensions_signer(
+        signer: AlkahestSigner,
+        rpc_url: impl ToString + Clone + Send,
+        config: Option<DefaultExtensionConfig>,
+        poll_interval: Option<Duration>,
+    ) -> eyre::Result<Self> {
         let wallet_provider =
-            Arc::new(utils::get_wallet_provider(private_key.clone(), rpc_url.clone()).await?);
+            Arc::new(utils::get_wallet_provider(signer.clone(), rpc_url.clone()).await?);
         let public_provider = Arc::new(utils::get_public_provider(rpc_url.clone()).await?);
 
         let resolved_poll_interval = poll_interval.unwrap_or(utils::DEFAULT_POLL_INTERVAL);
         let providers = crate::types::ProviderContext {
             wallet: wallet_provider.clone(),
             public: public_provider.clone(),
-            signer: private_key.clone(),
+            signer: signer.clone(),
             poll_interval: resolved_poll_interval,
         };
-        let extensions = BaseExtensions::init(private_key.clone(), providers, config).await?;
+        let extensions = BaseExtensions::init(signer.clone(), providers, config).await?;
 
         Ok(AlkahestClient {
             wallet_provider,
             public_provider,
-            address: private_key.address(),
+            address: signer.address(),
             extensions,
             poll_interval: resolved_poll_interval,
-            private_key,
+            signer,
             rpc_url: rpc_url.to_string(),
         })
     }
@@ -214,10 +243,10 @@ impl<Extensions: AlkahestExtension> AlkahestClient<Extensions> {
         let providers = crate::types::ProviderContext {
             wallet: self.wallet_provider.clone(),
             public: self.public_provider.clone(),
-            signer: self.private_key.clone(),
+            signer: self.signer.clone(),
             poll_interval: self.poll_interval,
         };
-        let new_extension = NewExt::init(self.private_key.clone(), providers, config).await?;
+        let new_extension = NewExt::init(self.signer.clone(), providers, config).await?;
 
         let joined_extensions = extensions::JoinExtension {
             left: self.extensions,
@@ -230,7 +259,7 @@ impl<Extensions: AlkahestExtension> AlkahestClient<Extensions> {
             address: self.address,
             extensions: joined_extensions,
             poll_interval: self.poll_interval,
-            private_key: self.private_key,
+            signer: self.signer,
             rpc_url: self.rpc_url,
         })
     }
