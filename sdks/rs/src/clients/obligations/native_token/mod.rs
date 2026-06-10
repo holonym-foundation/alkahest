@@ -10,8 +10,8 @@ pub mod escrow;
 pub mod payment;
 pub mod util;
 
+use crate::command_signer::AlkahestSigner;
 use alloy::primitives::Address;
-use alloy::signers::local::PrivateKeySigner;
 use serde::{Deserialize, Serialize};
 
 use crate::addresses::BASE_SEPOLIA_ADDRESSES;
@@ -66,7 +66,7 @@ pub enum NativeTokenContract {
 /// - Collecting payments from fulfilled trades
 #[derive(Clone)]
 pub struct NativeTokenModule {
-    pub(crate) signer: PrivateKeySigner,
+    pub(crate) signer: AlkahestSigner,
     pub(crate) wallet_provider: SharedWalletProvider,
     pub addresses: NativeTokenAddresses,
 }
@@ -87,7 +87,7 @@ impl ContractModule for NativeTokenModule {
 impl NativeTokenModule {
     /// Creates a new NativeTokenModule instance.
     pub fn new(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         wallet_provider: SharedWalletProvider,
         addresses: Option<NativeTokenAddresses>,
     ) -> eyre::Result<Self> {
@@ -138,7 +138,7 @@ impl AlkahestExtension for NativeTokenModule {
     type Config = NativeTokenAddresses;
 
     async fn init(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         providers: ProviderContext,
         config: Option<Self::Config>,
     ) -> eyre::Result<Self> {

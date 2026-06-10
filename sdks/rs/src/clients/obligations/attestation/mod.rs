@@ -8,8 +8,8 @@ pub mod util;
 pub use escrow::Escrow;
 pub use util::Util;
 
+use crate::command_signer::AlkahestSigner;
 use alloy::primitives::Address;
-use alloy::signers::local::PrivateKeySigner;
 use serde::{Deserialize, Serialize};
 
 use crate::addresses::BASE_SEPOLIA_ADDRESSES;
@@ -100,7 +100,7 @@ pub struct AttestationAddresses {
 
 #[derive(Clone)]
 pub struct AttestationModule {
-    _signer: PrivateKeySigner,
+    _signer: AlkahestSigner,
     pub(crate) wallet_provider: SharedWalletProvider,
     pub addresses: AttestationAddresses,
 }
@@ -143,7 +143,7 @@ impl ContractModule for AttestationModule {
 impl AttestationModule {
     /// Creates a new AttestationModule instance.
     pub fn new(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         wallet_provider: SharedWalletProvider,
         addresses: Option<AttestationAddresses>,
     ) -> eyre::Result<Self> {
@@ -168,7 +168,7 @@ impl AttestationModule {
 impl AlkahestExtension for AttestationModule {
     type Config = AttestationAddresses;
     async fn init(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         providers: crate::types::ProviderContext,
         config: Option<Self::Config>,
     ) -> eyre::Result<Self> {

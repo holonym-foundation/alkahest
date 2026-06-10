@@ -127,7 +127,7 @@ impl AlkahestExtension for TrustedOracleModule {
     type Config = TrustedOracleAddresses;
 
     async fn init(
-        signer: alloy::signers::local::PrivateKeySigner,
+        signer: crate::command_signer::AlkahestSigner,
         providers: crate::types::ProviderContext,
         config: Option<Self::Config>,
     ) -> eyre::Result<Self> {

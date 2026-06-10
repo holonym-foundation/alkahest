@@ -1,3 +1,4 @@
+use crate::command_signer::AlkahestSigner;
 use crate::{
     addresses::BASE_SEPOLIA_ADDRESSES,
     contracts,
@@ -11,7 +12,6 @@ impl_abi_conversions!(contracts::obligations::CommitRevealObligation::Obligation
 use alloy::{
     primitives::{Address, Bytes, FixedBytes, U256},
     rpc::types::TransactionReceipt,
-    signers::local::PrivateKeySigner,
     sol_types::SolValue as _,
 };
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ pub struct CommitRevealObligationAddresses {
 
 #[derive(Clone)]
 pub struct CommitRevealObligationModule {
-    _signer: PrivateKeySigner,
+    _signer: AlkahestSigner,
     wallet_provider: SharedWalletProvider,
 
     pub addresses: CommitRevealObligationAddresses,
@@ -55,7 +55,7 @@ impl ContractModule for CommitRevealObligationModule {
 
 impl CommitRevealObligationModule {
     pub fn new(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         wallet_provider: SharedWalletProvider,
         addresses: Option<CommitRevealObligationAddresses>,
     ) -> eyre::Result<Self> {
@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn test_contract_module_addresses() {
-        let _signer = PrivateKeySigner::random();
+        let _signer = alloy::signers::local::PrivateKeySigner::random();
         // We can't easily create a SharedWalletProvider in unit tests,
         // so just verify the addresses struct and contract enum
         let addresses = CommitRevealObligationAddresses::default();
@@ -359,7 +359,7 @@ impl AlkahestExtension for CommitRevealObligationModule {
     type Config = CommitRevealObligationAddresses;
 
     async fn init(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         providers: ProviderContext,
         config: Option<Self::Config>,
     ) -> eyre::Result<Self> {

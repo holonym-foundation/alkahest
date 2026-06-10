@@ -5,8 +5,8 @@ pub mod escrow;
 pub mod payment;
 pub mod util;
 
+use crate::command_signer::AlkahestSigner;
 use alloy::primitives::Address;
-use alloy::signers::local::PrivateKeySigner;
 use serde::{Deserialize, Serialize};
 
 use crate::addresses::BASE_SEPOLIA_ADDRESSES;
@@ -50,7 +50,7 @@ pub enum Erc721Contract {
 
 #[derive(Clone)]
 pub struct Erc721Module {
-    pub(crate) signer: PrivateKeySigner,
+    pub(crate) signer: AlkahestSigner,
     pub(crate) wallet_provider: SharedWalletProvider,
     pub addresses: Erc721Addresses,
 }
@@ -70,7 +70,7 @@ impl ContractModule for Erc721Module {
 
 impl Erc721Module {
     pub fn new(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         wallet_provider: SharedWalletProvider,
         addresses: Option<Erc721Addresses>,
     ) -> eyre::Result<Self> {
@@ -139,7 +139,7 @@ impl AlkahestExtension for Erc721Module {
     type Config = Erc721Addresses;
 
     async fn init(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         providers: ProviderContext,
         config: Option<Self::Config>,
     ) -> eyre::Result<Self> {

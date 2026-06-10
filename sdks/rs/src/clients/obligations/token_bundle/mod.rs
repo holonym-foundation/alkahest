@@ -11,8 +11,8 @@ pub mod escrow;
 pub mod payment;
 pub mod util;
 
+use crate::command_signer::AlkahestSigner;
 use alloy::primitives::{Address, U256};
-use alloy::signers::local::PrivateKeySigner;
 use serde::{Deserialize, Serialize};
 
 use crate::contracts;
@@ -164,7 +164,7 @@ pub enum TokenBundleContract {
 /// - Collecting payments from fulfilled trades
 #[derive(Clone)]
 pub struct TokenBundleModule {
-    pub(crate) signer: PrivateKeySigner,
+    pub(crate) signer: AlkahestSigner,
     pub(crate) wallet_provider: SharedWalletProvider,
     pub addresses: TokenBundleAddresses,
 }
@@ -185,7 +185,7 @@ impl ContractModule for TokenBundleModule {
 impl TokenBundleModule {
     /// Creates a new TokenBundleModule instance.
     pub fn new(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         wallet_provider: SharedWalletProvider,
         addresses: Option<TokenBundleAddresses>,
     ) -> eyre::Result<Self> {
@@ -255,7 +255,7 @@ impl AlkahestExtension for TokenBundleModule {
     type Config = TokenBundleAddresses;
 
     async fn init(
-        signer: PrivateKeySigner,
+        signer: AlkahestSigner,
         providers: ProviderContext,
         config: Option<Self::Config>,
     ) -> eyre::Result<Self> {
